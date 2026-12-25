@@ -1,0 +1,19 @@
+# Secrets and personal data: never commit
+.env
+.env.*
+!.env.example
+data/
+photos/*
+!photos/put your photos here.txt
+reference/
+*.fit
+*.db
+*.sqlite*
+
+# Tooling
+.venv/
+__pycache__/
+.pytest_cache/
+node_modules/
+.tools/
+garmin-wrapped-for-a-friend.zip

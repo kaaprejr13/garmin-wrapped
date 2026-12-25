@@ -1,0 +1,57 @@
+GARMIN WRAPPED 2026
+Your year from your own Garmin data. It runs on your computer and nobody else sees it.
+
+
+1. START THE APP
+
+   Unzip the folder first. Don't start the app from inside the ZIP.
+
+   Windows:  double-click  "Start Garmin Wrapped.bat"
+   Mac:      double-click  "Start Garmin Wrapped.command"
+
+   No Python on your computer? The app tells you and opens the download page.
+   On Windows, tick "Add python.exe to PATH" in the installer's first window.
+
+   The first start takes a minute or two. Then your browser opens by itself.
+   Keep the small text window open while you use the app. Close it to stop.
+
+   Does your computer warn you about the file?
+   Windows:  choose "More info", then "Run anyway".
+   Mac:      open System Settings > Privacy & Security, scroll down
+             and choose "Open Anyway".
+   Only do this if you got the file from someone you trust.
+
+
+2. GET YOUR GARMIN KEY
+
+   The key lets the app read your Garmin data. It is free.
+
+   a) Open this page and sign in with your Garmin account:
+      https://connect.garmin.com/app/settings/personalApiToken
+
+   b) Choose "Create Key".
+   c) Read and accept the terms.
+   d) Choose how long the key should work. One year is the longest.
+   e) Choose "Create".
+   f) Copy the key NOW. Garmin shows it only once.
+      Missed it? Delete that key and create a new one.
+
+
+3. ADD THE KEY TO THE APP
+
+   a) In the app, paste the key into the box "Personal API key".
+   b) Choose "Connect".
+   c) Wait for the progress bar. The first time can take several minutes.
+   d) Choose "Open my year".
+
+   Can't see the box? Choose the watch icon, the last one in the bar at the bottom.
+
+
+KEEP YOUR KEY PRIVATE
+
+   Anyone with your key can read your Garmin data. Don't send it to anyone,
+   and never share this folder after you have added your key.
+   You can delete the key at any time on the same Garmin page.
+
+
+More help: README.md

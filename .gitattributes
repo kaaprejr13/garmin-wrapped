@@ -1,0 +1,8 @@
+# Starters only work with the line endings their system expects
+* text=auto eol=lf
+*.bat text eol=crlf
+*.txt text eol=crlf
+requirements.txt text eol=lf
+*.command text eol=lf
+*.ico binary
+*.woff2 binary
