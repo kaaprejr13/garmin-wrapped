@@ -1,24 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { useSize } from './hooks'
+import { tr } from './i18n'
 
 export type MapRoute = { id: number; color: string; points: [number, number][] }
-type View = { x: number; y: number; zoom: number } // centre in the 0..1 world square
+export type View = { x: number; y: number; zoom: number } // centre in the 0..1 world square
 
-const mx = (lon: number) => (lon + 180) / 360
-const my = (lat: number) => {
+export const mx = (lon: number) => (lon + 180) / 360
+export const my = (lat: number) => {
   const s = Math.sin((lat * Math.PI) / 180)
   return 0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)
 }
 const MAX_TILE_ZOOM = 17
 
-function fit(routes: { xy: [number, number][] }[], w: number, h: number, pad: number): View {
+export function fit(routes: { xy: [number, number][] }[], w: number, h: number, pad: number): View {
   let [x0, y0, x1, y1] = [1, 1, 0, 0]
   for (const r of routes) for (const [x, y] of r.xy) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
   const span = Math.max((x1 - x0) / Math.max(40, w - pad * 2), (y1 - y0) / Math.max(40, h - pad * 2), 1e-9)
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2, zoom: Math.min(16.5, Math.log2(1 / span / 256)) }
 }
 
-/** Routes over a quiet map. Without internet the tiles stay away and the routes are drawn on plain glass. */
 /** The area with the most routes. One trip abroad would otherwise shrink home to a dot. */
 export function busiest<T extends { points: [number, number][] }>(routes: T[]): T[] {
   let best: T[] = []
@@ -29,6 +29,17 @@ export function busiest<T extends { points: [number, number][] }>(routes: T[]): 
   return best
 }
 
+/** The map tiles that cover a view, and where they go */
+export function tilesFor(view: View, w: number, h: number) {
+  const z = Math.max(0, Math.min(MAX_TILE_ZOOM, Math.round(view.zoom)))
+  const size = 256 * 2 ** (view.zoom - z), n = 2 ** z
+  const [left, top] = [view.x * n - w / 2 / size, view.y * n - h / 2 / size]
+  const tiles: [number, number][] = []
+  for (let y = Math.floor(top); y <= top + h / size; y++) for (let x = Math.floor(left); x <= left + w / size; x++) if (x >= 0 && y >= 0 && x < n && y < n) tiles.push([x, y])
+  return { z, size, left, top, tiles }
+}
+
+/** Routes over a quiet map. Without internet the tiles stay away and the routes are drawn on plain glass. */
 export function TileMap({ routes, shown, onPick, move = false, single = false, marks = [], legend }: {
   routes: MapRoute[]
   /** How many routes to draw, fractions draw part of the next one. All of them when left out. */
@@ -107,11 +118,7 @@ export function TileMap({ routes, shown, onPick, move = false, single = false, m
   }, [move, zoomBy, ref])
 
   if (!view) return <div className="map" ref={ref} />
-  const z = Math.max(0, Math.min(MAX_TILE_ZOOM, Math.round(view.zoom)))
-  const size = 256 * 2 ** (view.zoom - z), n = 2 ** z
-  const [left, top] = [view.x * n - w / 2 / size, view.y * n - h / 2 / size]
-  const tiles: [number, number][] = []
-  for (let y = Math.floor(top); y <= top + h / size; y++) for (let x = Math.floor(left); x <= left + w / size; x++) if (x >= 0 && y >= 0 && x < n && y < n) tiles.push([x, y])
+  const { z, size, left, top, tiles } = tilesFor(view, w, h)
 
   const metresPerPx = (40_075_016 * Math.cos(Math.atan(Math.sinh(Math.PI * (1 - 2 * view.y))))) / (256 * 2 ** view.zoom)
   const scale = [50, 100, 200, 500, 1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000].find(m => m / metresPerPx > 46) ?? 1_000_000
@@ -161,11 +168,11 @@ export function TileMap({ routes, shown, onPick, move = false, single = false, m
         return <b key={m.label} className="stop" title={`${m.label} km`} style={{ left: x, top: y, borderColor: one.color, animationDelay: `${600 + i * 90}ms` }}>{m.label}</b>
       })}
       {one && [one.xy.at(-1)!, one.xy[0]].map((p, i) => { const [x, y] = place(...p, view); return <b key={`e${i}`} className={`end ${i ? 'start' : ''}`} style={{ left: x, top: y, background: i ? '#fff' : one.color }} /> })}
-      {legend && <p className="map-note">{legend}</p>}
+      {legend && <p className="map-note">{tr(legend)}</p>}
       <p className="map-scale"><i style={{ width: scale / metresPerPx }} />{scale >= 1000 ? `${scale / 1000} km` : `${scale} m`}</p>
-      {move && <div className="map-zoom"><button aria-label="Zoom in" onClick={() => zoomBy(0.8)}>+</button><button aria-label="Zoom out" onClick={() => zoomBy(-0.8)}>−</button>{moved ? <button aria-label="Back to the start view" title="Back to the start view" onClick={() => setMoved(null)}>⤡</button>
-        : all && home && all.zoom < home.zoom - 0.3 && <button aria-label="Show all routes" title="Show all routes" onClick={() => setMoved(all)}>⤢</button>}</div>}
-      <p className="map-credit">© OpenStreetMap contributors</p>
+      {move && <div className="map-zoom"><button aria-label={tr('Zoom in')} onClick={() => zoomBy(0.8)}>+</button><button aria-label={tr('Zoom out')} onClick={() => zoomBy(-0.8)}>−</button>{moved ? <button aria-label={tr('Back to the start view')} title={tr('Back to the start view')} onClick={() => setMoved(null)}>⤡</button>
+        : all && home && all.zoom < home.zoom - 0.3 && <button aria-label={tr('Show all routes')} title={tr('Show all routes')} onClick={() => setMoved(all)}>⤢</button>}</div>}
+      <p className="map-credit">{tr('© OpenStreetMap contributors')}</p>
     </div>
   )
 }

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .store import Store
 
-VERSION = 5
+VERSION = 6
 AS_OF = date(2026, 12, 20)
 HIGHLIGHT = "Sample grand loop"
 # rides per month, January to December, and how long they tend to be
@@ -63,7 +63,8 @@ def build(store: Store) -> None:
     for i in range(22):
         km = rng.uniform(5, 12)
         add("trail_running" if i % 5 == 4 else "running", datetime(2026, 2, 4, 18, 10) + timedelta(days=14 * i + i % 3), km / 10.6, km,
-            km * rng.uniform(4, 12), name="Sample run", spread=0.015)
+            km * rng.uniform(4, 12), name="Sample run", spread=0.015,
+            **{f"fastestSplit_{m}": round(m / 1000 * rng.uniform(285, 330) * (m / 1000) ** 0.06) for m in (1000, 5000, 10000) if km * 1000 >= m})
     for i in range(14):
         hike = i % 3 == 0
         km = rng.uniform(9, 16) if hike else rng.uniform(4, 7)

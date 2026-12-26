@@ -52,6 +52,7 @@ class Activity:
     has_gps: bool = False
     splits: tuple = field(default=(), hash=False)
     sets: tuple = field(default=(), hash=False)
+    fastest: tuple = ()  # ((metres, seconds), ...)
 
     @property
     def day(self) -> date:
@@ -103,7 +104,8 @@ def parse(raw: dict, parents: dict | None = None) -> Activity | None:
         elapsed_s=max(elapsed, timer or 0.0), duration_s=duration, distance_m=distance,
         gain_m=_positive(raw.get("elevationGain")), loss_m=_positive(raw.get("elevationLoss")),
         max_speed_ms=_positive(raw.get("maxSpeed")), has_gps=has_route(raw), splits=splits,
-        sets=tuple(raw.get("summarizedExerciseSets") or ()))
+        sets=tuple(raw.get("summarizedExerciseSets") or ()),
+        fastest=tuple((m, float(raw[f"fastestSplit_{m}"])) for m in FASTEST_M.get(group, ()) if _positive(raw.get(f"fastestSplit_{m}"))))
 
 def load(raws: list[dict], year: int, parents: dict | None = None) -> list[Activity]:
     """Parsed, limited to the year, without duplicates, oldest first."""
@@ -210,7 +212,7 @@ def records(acts: list[Activity]) -> dict:
     for a in acts:
         days[a.day.isoformat()] += a.duration_s
     out["longest_day"] = _peak(days, "date")
-    out["longest_streak"] = longest_streak(acts)
+    out["longest_streak"], out["fastest_runs"] = longest_streak(acts), fastest(acts, "running")
     out["biggest_week"], out["biggest_month"] = biggest_week(acts), biggest_month(acts)
     return out
 
@@ -249,6 +251,8 @@ def pick_highlight(acts: list[Activity], wanted: str = "") -> tuple[Activity | N
 
 TRAVEL = ("cycling", "running", "walking")  # moving time, speed and pace mean something here
 STATIONARY = ("tennis", "strength")  # the watch counts steps on court as distance
+
+FASTEST_M = {"running": (1000, 5000, 10000, 21098, 42195), "cycling": (40000,)}
 
 METRIC = {"cycling": "distance_m", "running": "distance_m", "walking": "distance_m", "skiing": "loss_m"}
 KINDS = {
@@ -300,7 +304,7 @@ def sport(acts: list[Activity], group: str, wanted: str = "") -> dict:
         "longest_time": brief(long) if long else None, "average_s": (total(mine, "duration_s") or 0) / len(mine) if mine else None,
         "top_speed_kmh": fast.max_speed_ms * 3.6 if fast else None, "weekdays": weekdays, "hours": hours,
         "highlight": {**brief(star), "chosen": chosen} if star else None,
-        "ski": skiing(mine) if group == "skiing" else None,
+        "ski": skiing(mine) if group == "skiing" else None, "fastest": fastest(mine, group),
     }
 
 
@@ -314,6 +318,17 @@ def cumulative(acts: list[Activity], name: str) -> list[dict]:
             out[-1] = point
         else:
             out.append(point)
+    return out
+
+
+def fastest(acts: list[Activity], group: str) -> list[dict]:
+    """The quickest stretch of each distance inside any outing, as Garmin measured it."""
+    out = []
+    for metres in FASTEST_M.get(group, ()):
+        runs = [(dict(a.fastest)[metres], a) for a in acts if a.group == group and metres in dict(a.fastest)]
+        if runs:
+            seconds, a = min(runs, key=lambda r: (r[0], r[1].start))
+            out.append({"metres": metres, "seconds": seconds, "pace_s_km": seconds / metres * 1000, "activity": brief(a)})
     return out
 
 

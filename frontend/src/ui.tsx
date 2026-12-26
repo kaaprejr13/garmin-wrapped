@@ -1,6 +1,7 @@
 import { createContext, useContext, useId, useMemo, type ReactNode } from 'react'
 import { MONTHS, n0, n1 } from './api'
 import { useActive, useCountUp, useSize } from './hooks'
+import { tr, trUnit } from './i18n'
 
 /** When on, every chart shows its numbers as a table instead. */
 export const AsTable = createContext(false)
@@ -9,8 +10,8 @@ export function Table({ head, rows }: { head: string[]; rows: (string | number)[
   return (
     <div className="scroll" tabIndex={0}>
       <table>
-        <thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
-        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody>
+        <thead><tr>{head.map((h, i) => <th key={i} scope="col">{tr(h)}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{typeof c === 'string' ? tr(c) : c}</td>)}</tr>)}</tbody>
       </table>
     </div>
   )
@@ -21,9 +22,9 @@ export function Card({ title, pill, dot, foot, area, children, action }: {
 }) {
   return (
     <section className="card" style={area ? { gridArea: area } : undefined}>
-      <header><h2>{title}</h2>{pill && <span className="pill">{dot && <i style={{ background: dot }} />}{pill}</span>}{action && <button className="quiet" onClick={action.run}>{action.label}</button>}</header>
+      <header><h2>{tr(title)}</h2>{pill && <span className="pill">{dot && <i style={{ background: dot }} />}{tr(pill)}</span>}{action && <button className="quiet" onClick={action.run}>{tr(action.label)}</button>}</header>
       {children}
-      {foot && <p className="foot">{foot}</p>}
+      {foot && <p className="foot">{tr(foot)}</p>}
     </section>
   )
 }
@@ -37,16 +38,17 @@ export function Big({ value, unit, format = n0, text, sub }: {
 }) {
   const shown = useCountUp(value ?? 0, 200)
   const full = text ?? format(value ?? 0)
+  const word = trUnit(unit, value !== undefined ? Number(format(value).replace(/[.,\s](?=\d{3})/g, '').replace(',', '.')) : text ? Number(text) : undefined)
   return (
     <>
-      <p className="big" aria-label={`${full} ${unit ?? ''}`}><span aria-hidden>{text ?? format(shown)}{unit && <small>{unit}</small>}</span></p>
-      {sub && <p className="sub">{typeof sub === 'string' ? sub : <Slashed parts={sub} />}</p>}
+      <p className="big" aria-label={`${full} ${word ?? ''}`}><span aria-hidden>{text ?? format(shown)}{word && <small>{word}</small>}</span></p>
+      {sub && <p className="sub">{typeof sub === 'string' ? tr(sub) : <Slashed parts={sub} />}</p>}
     </>
   )
 }
 
 export function Slashed({ parts }: { parts: Detail[] }) {
-  return <>{parts.filter(Boolean).map((p, i) => <span key={i}>{i > 0 && <i className="slash">/</i>}{p}</span>)}</>
+  return <>{parts.filter(Boolean).map((p, i) => <span key={i}>{i > 0 && <i className="slash">/</i>}{tr(p || '')}</span>)}</>
 }
 
 export type RowItem = { title: string; sub?: string; value?: string; dot?: string; onClick?: () => void }
@@ -56,8 +58,8 @@ export function Rows({ items }: { items: RowItem[] }) {
       {items.map((r, i) => {
         const inner = <>
           <i className="dot" style={{ background: r.dot ?? '#7ee787' }} />
-          <span><b>{r.title}</b>{r.sub && <small>{r.sub}</small>}</span>
-          {r.value && <code>{r.value}</code>}
+          <span><b>{tr(r.title)}</b>{r.sub && <small>{tr(r.sub)}</small>}</span>
+          {r.value && <code>{tr(r.value)}</code>}
         </>
         return <li key={i} style={{ animationDelay: `${250 + i * 45}ms` }}>{r.onClick ? <button onClick={r.onClick}>{inner}</button> : <div>{inner}</div>}</li>
       })}
@@ -67,7 +69,7 @@ export function Rows({ items }: { items: RowItem[] }) {
 
 export function Tip({ x, w, y = 0, value, label }: { x: number; w: number; y?: number; value: string; label: string }) {
   const side = x > w - 80 ? 'end' : x < 80 ? 'start' : ''
-  return <div className={`tip ${side}`} style={{ left: x, top: y }} role="status"><strong>{value}</strong><span>{label}</span></div>
+  return <div className={`tip ${side}`} style={{ left: x, top: y }} role="status"><strong>{tr(value)}</strong><span>{tr(label)}</span></div>
 }
 
 export type Block = { label: string; value: number; tip: string }
@@ -153,10 +155,10 @@ export function Ring({ value, max = 100, label, color = '#9be22b' }: { value: nu
   const shown = useCountUp(value, 200)
   const r = 44, c = 2 * Math.PI * r
   return (
-    <div className="ring" role="img" aria-label={`${n0(value)} ${label}`}>
+    <div className="ring" role="img" aria-label={`${n0(value)} ${tr(label)}`}>
       <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r={r} className="ring-rest" /><circle cx="50" cy="50" r={r} className="ring-part sweep" stroke={color}
         strokeDasharray={`${(value / max) * c} ${c}`} style={{ '--c': c } as React.CSSProperties} transform="rotate(-90 50 50)" /></svg>
-      <p><b>{n0(shown)}</b><small>{label}</small></p>
+      <p><b>{n0(shown)}</b><small>{tr(label)}</small></p>
     </div>
   )
 }
@@ -170,7 +172,7 @@ export function Donut({ parts }: { parts: Part[] }) {
   let used = 0
   return (
     <div className="donut">
-      <svg viewBox="0 0 100 100" {...keys} role="img" aria-label={parts.map(p => `${p.name} ${p.text}`).join(', ')} onPointerLeave={() => setActive(null)}>
+      <svg viewBox="0 0 100 100" {...keys} role="img" aria-label={parts.map(p => `${tr(p.name)} ${p.text}`).join(', ')} onPointerLeave={() => setActive(null)}>
         {parts.map((p, i) => {
           const len = (p.value / sum) * c, from = used
           used += len
@@ -181,7 +183,7 @@ export function Donut({ parts }: { parts: Part[] }) {
       </svg>
       <ul className="legend">
         {parts.map((p, i) => <li key={p.name} className={active === null || active === i ? '' : 'dim'} onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)}>
-          <i className="dot" style={{ background: p.color }} /><span>{p.name}</span><code>{p.text}</code></li>)}
+          <i className="dot" style={{ background: p.color }} /><span>{tr(p.name)}</span><code>{p.text}</code></li>)}
       </ul>
     </div>
   )
@@ -194,9 +196,9 @@ export function HBars({ rows }: { rows: { label: string; value: number; max: num
     <div className="hbars">
       {rows.map((r, i) => (
         <div key={r.label} className={r.strong === false ? 'dim' : ''}>
-          <span>{r.label}</span>
+          <span>{tr(r.label)}</span>
           <div className="hbar"><i style={{ width: `${Math.min(100, (r.value / r.max) * 100)}%`, background: r.color, animationDelay: `${250 + i * 70}ms` }} />{r.mark !== undefined && <u style={{ left: `${(r.mark / r.max) * 100}%` }} />}</div>
-          <code>{r.text}</code>
+          <code>{tr(r.text)}</code>
         </div>
       ))}
     </div>
@@ -214,7 +216,7 @@ export function Peaks({ count, color }: { count: number; color: string }) {
   const step = perRow > 1 ? Math.min((w - size) / (perRow - 1), size * 0.95) : 0
   const shape = 'M0 60 L22 28 L29 35 L45 6 L52 18 L58 14 L72 36 L77 32 L100 60 Z'
   return (
-    <div className="plot" ref={ref} title={each > 1 ? `One mountain stands for ${each} Triglavs` : undefined}>
+    <div className="plot" ref={ref} title={each > 1 ? tr(`One mountain stands for ${each} Triglavs`) : undefined}>
       {w > 0 && h > 14 && size > 0 && (
         <svg width={w} height={h} role="img" aria-label={`${n1(count)} times the height of Triglav`}>
           {Array.from({ length: shown }, (_, i) => {

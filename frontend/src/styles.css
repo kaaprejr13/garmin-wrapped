@@ -64,7 +64,7 @@ h4 { font-size: 12.5px; font-weight: 600; margin: 8px 0 4px; }
 .g-totals { grid-template-areas: 'a a a a a a a b b b b b' 'c c c c d d d d e e e e'; }
 .g-sport { grid-template-areas: 'a a a a a a b b b b b b' 'c c c c d d d d e e e e'; }
 .g-also { grid-template-areas: 'a a a a a a a b b b b b' 'c c c c c c c c c c c c'; grid-template-rows: minmax(0, 1fr) minmax(0, 1.1fr); }
-.g-records { grid-template-areas: 'a a a a a a b b b b b b' 'c c c c d d d d d d d d'; grid-template-rows: minmax(0, 1.9fr) minmax(0, 1fr); }
+.g-records { grid-template-areas: 'a a a a a a b b b b b b' 'c c c c d d d d d d d d'; grid-template-rows: minmax(0, 2.6fr) minmax(0, 1fr); }
 .g-map { grid-template-areas: 'a a a a a a a a a b b b' 'a a a a a a a a a c c c'; grid-template-rows: minmax(0, 1fr) minmax(0, 2.6fr); }
 .g-body { grid-template-areas: 'a a a a a a b b b b b b' 'a a a a a a c c c d d d'; }
 .g-body2 { grid-template-areas: 'a a a a a a b b b b b b'; grid-template-rows: minmax(0, 1fr); }
@@ -229,7 +229,9 @@ input[type='range']::-moz-range-thumb { width: 17px; height: 17px; border: 0; bo
 .share { width: min(700px, 100%); height: min(700px, 100%); }
 .share-body { flex: 1; min-height: 0; display: grid; grid-template-columns: auto 1fr; gap: 26px; margin-top: 8px; }
 .phone { height: 100%; aspect-ratio: 9 / 16; min-height: 0; border-radius: 16px; overflow: hidden; background: rgba(255, 255, 255, 0.08); display: grid; place-items: center; }
-.phone img { width: 100%; height: 100%; display: block; }
+.phone img, .phone video { width: 100%; height: 100%; display: block; }
+.phone-icon { width: 74px; fill: none; stroke: rgba(255, 255, 255, 0.7); stroke-width: 1; stroke-linejoin: round; }
+.progress.wide { width: 100%; }
 .share-side { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
 .check { display: flex; gap: 9px; align-items: flex-start; color: #fff; cursor: pointer; }
 .check input { flex: none; width: 16px; height: 16px; accent-color: var(--accent); }
@@ -279,6 +281,8 @@ button:disabled { opacity: 0.5; cursor: default; }
 .dock .logo:hover { background: #e8ecff; }
 .dock .logo.on { color: #1b2132; }
 .dock svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.dock .lang { font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+.dock .lang span { font-family: 'Geist Variable', system-ui, sans-serif; }
 .dock .gap { width: 1px; height: 20px; background: var(--edge); margin: 0 5px; }
 .dock span { position: absolute; bottom: calc(100% + 12px); white-space: nowrap; font-size: 12px; font-weight: 500; letter-spacing: 0; padding: 5px 12px; border-radius: 10px; background: #14171f; color: #fff; opacity: 0; pointer-events: none; transition: opacity 0.15s; }
 .dock button:hover span, .dock button:focus-visible span { opacity: 1; }

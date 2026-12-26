@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from datetime import date
 from functools import lru_cache
+from typing import Literal
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
@@ -18,7 +19,7 @@ from .sync import Syncer
 from .tiles import Tiles
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost"}
-CSP = ("default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; "
+CSP = ("default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; "
        "frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -106,10 +107,10 @@ def stop_sync():
 
 
 @app.get("/api/year")
-def whole_year(sample: bool = False):
+def whole_year(sample: bool = False, lang: Literal["en", "sl"] = "en"):
     """Everything the story and the dashboard show, except the routes themselves."""
     db, as_of, wanted = source(sample)
-    data = story.year(db, config.YEAR, as_of, wanted)
+    data = story.year(db, config.YEAR, as_of, wanted, lang)
     screens = story.photo_days(story.activities(db, config.YEAR), data)
     return {**data, "sample": sample, "photos": album.assign(screens, config.read_settings()["photos"])}
 

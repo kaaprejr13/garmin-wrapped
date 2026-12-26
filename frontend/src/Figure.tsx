@@ -1,3 +1,5 @@
+import { tr } from './i18n'
+
 /** Own drawing of a body, front and back. Each shape is the right half and is mirrored for the left. */
 export const BASE = [
   'M100 58 L109 58 C116 64 130 66 141 72 C150 78 150 96 146 108 L138 132 C133 150 130 166 130 178 C131 194 138 206 140 222 L140 238 L100 246 Z',
@@ -38,7 +40,7 @@ function Side({ shapes, lines, sets, label, onHover }: { shapes: Record<string, 
     {BASE.map(d => <path key={d} d={d} className="skin" />)}
     {Object.entries(shapes).map(([m, d], i) => (
       <path key={m} d={d} fill={heat(sets[m] ?? 0)} className={sets[m] ? 'muscle worked' : 'muscle'} style={{ animationDelay: `${400 + i * 90}ms`, color: heat(sets[m] ?? 0) }}
-        onPointerEnter={() => onHover(m)} onPointerLeave={() => onHover(null)}><title>{`${m.replace('_', ' ')}: ${sets[m] ?? 0} sets`}</title></path>
+        onPointerEnter={() => onHover(m)} onPointerLeave={() => onHover(null)}><title>{`${tr(m.replace('_', ' ').replace(/^./, c => c.toUpperCase()))}: ${tr(`${sets[m] ?? 0} sets`)}`}</title></path>
     ))}
     {lines.map(d => <path key={d} d={d} className="fibre" />)}
   </>
@@ -48,7 +50,7 @@ function Side({ shapes, lines, sets, label, onHover }: { shapes: Record<string, 
         <ellipse cx="100" cy="28" rx="15" ry="20" className="skin" /><path d="M92 44 H108 V60 H92 Z" className="skin" />
         <g>{half}</g><g transform={MIRROR}>{half}</g>
       </svg>
-      <figcaption>{label}</figcaption>
+      <figcaption>{tr(label === 'Back' ? 'From behind' : label)}</figcaption>
     </figure>
   )
 }

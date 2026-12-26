@@ -14,7 +14,7 @@ def activities(db: Store, year: int) -> list[stats.Activity]:
     return stats.load(db.activities(), year, db.get_mark("type_parents"))
 
 
-def year(db: Store, year_: int, as_of: date, wanted: str) -> dict:
+def year(db: Store, year_: int, as_of: date, wanted: str, lang: str = "en") -> dict:
     acts = stats.with_title(activities(db, year_), wanted)
     split = stats.chapters(acts)
     totals = stats.totals(acts)
@@ -28,14 +28,14 @@ def year(db: Store, year_: int, as_of: date, wanted: str) -> dict:
     everyone = split["chapters"] + split["also_did"]
     star, chosen = stats.pick_highlight([a for a in acts if a.group != "skiing"], wanted)
     lines = {
-        "opening": headlines.opening(totals, year_), "totals": headlines.totals(totals),
-        **{f"sport-{g}": headlines.sport(g, s) for g, s in sports.items()},
-        "also": headlines.also(split["also_did"]), "records": headlines.records(records), "routes": headlines.routes(routes),
-        "body": headlines.body(body), "muscles": headlines.muscles(muscles), "months": headlines.months(months),
-        "persona": headlines.persona(persona), "closing": headlines.closing(totals, year_),
+        "opening": headlines.opening(totals, year_, lang), "totals": headlines.totals(totals, lang),
+        **{f"sport-{g}": headlines.sport(g, s, lang) for g, s in sports.items()},
+        "also": headlines.also(split["also_did"], lang), "records": headlines.records(records, lang), "routes": headlines.routes(routes, lang),
+        "body": headlines.body(body, lang), "muscles": headlines.muscles(muscles, lang), "months": headlines.months(months, lang),
+        "persona": headlines.persona(persona, lang), "closing": headlines.closing(totals, year_, lang),
     }
     top = max(everyone, key=lambda r: r["duration_s"] or 0) if everyone else None
-    extra = {"overview": headlines.overview(totals, top), "replay": headlines.replay(totals)}
+    extra = {"overview": headlines.overview(totals, top, lang), "replay": headlines.replay(totals, lang)}
     return {
         "year": year_, "since": since.isoformat(), "as_of": as_of.isoformat(), "totals": totals,
         "story": [k for k, line in lines.items() if line],  # no data, no sentence, no screen

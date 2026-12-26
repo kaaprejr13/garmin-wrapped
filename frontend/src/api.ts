@@ -1,3 +1,5 @@
+import { MONTHS, SL_MONTHS_OF, SL_WEEKDAYS, lang, type Lang } from './i18n'
+
 export type Ride = {
   id: number; name: string; date: string; time: string; type_key: string; group: string
   distance_m: number | null; gain_m: number | null; loss_m: number | null; top_speed_kmh: number | null
@@ -6,6 +8,7 @@ export type Ride = {
 export type Star = Ride & { chosen: boolean }
 export type Metric = 'distance_m' | 'duration_s' | 'loss_m'
 export type Totals = { count: number; active_days: number; duration_s: number | null; distance_m: number | null; gain_m: number | null }
+export type Fastest = { metres: number; seconds: number; pace_s_km: number; activity: Ride }
 export type Sport = Totals & {
   loss_m: number | null; metric: Metric; metric_total: number | null; months: number[]
   biggest_month: { month: number; value: number } | null; biggest_week: { monday: string; value: number } | null
@@ -13,7 +16,7 @@ export type Sport = Totals & {
   cumulative: { date: string; total: number }[]
   speed_kmh: number | null; pace_s_km: number | null; triglavs: number | null; top_speed_kmh: number | null
   most_climbing: Ride | null; longest: Ride | null; longest_time: Ride | null; average_s: number | null
-  weekdays: number[]; hours: number[]; highlight: Star | null; ski: { runs: number | null; lifts_left_out: boolean; descent_per_day_m: number | null } | null
+  weekdays: number[]; hours: number[]; highlight: Star | null; fastest: Fastest[]; ski: { runs: number | null; lifts_left_out: boolean; descent_per_day_m: number | null } | null
 }
 export type ChapterRow = { id: string; title: string; count: number; duration_s: number | null }
 export type Month = Totals & { month: number; started: boolean; top: string | null; longest: Ride | null }
@@ -33,7 +36,7 @@ export type Year = {
   sports: Record<string, Sport>; chapters: ChapterRow[]; also_did: ChapterRow[]
   records: {
     longest_ride: Ride | null; longest_run: Ride | null; most_climbing: Ride | null; longest_day: { date: string; value: number } | null
-    longest_streak: { days: number; from: string; to: string } | null
+    longest_streak: { days: number; from: string; to: string } | null; fastest_runs: Fastest[]
     biggest_week: { monday: string; value: number } | null; biggest_month: { month: number; value: number } | null
   }
   months: Month[]; weeks: { monday: string; value: number }[]; calendar: Record<string, { minutes: number; group: string }>
@@ -77,7 +80,7 @@ export const api = {
   saveKey: (key: string) => call('key', 'POST', { key }),
   sync: () => call('sync', 'POST'),
   stop: () => call('sync/stop', 'POST'),
-  year: (sample: boolean) => call<Year>(`year?sample=${sample}`),
+  year: (sample: boolean, language: Lang) => call<Year>(`year?sample=${sample}&lang=${language}`),
   routes: (sample: boolean, trim = false) => call<Route[]>(`routes?sample=${sample}&trim=${trim}`),
   activity: (id: number, sample: boolean, trim = false) => call<Ride & { track: TrackPoint[] | null }>(`activity/${id}?sample=${sample}&trim=${trim}`),
   photos: () => call<PhotoInfo[]>('photos'),
@@ -86,23 +89,26 @@ export const api = {
 }
 
 // Formatting only. Every number itself comes from the backend's stats module.
-const whole = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 0 })
-const tenth = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-export const n0 = (v: number) => whole.format(v)
-export const n1 = (v: number) => tenth.format(v)
+const digits = (locale: string, n: number) => new Intl.NumberFormat(locale, { minimumFractionDigits: n, maximumFractionDigits: n, useGrouping: 'always' })
+const NUMBERS = { en: [digits('en-GB', 0), digits('en-GB', 1)], sl: [digits('sl-SI', 0), digits('sl-SI', 1)] }
+export const n0 = (v: number) => NUMBERS[lang][0].format(v)
+export const n1 = (v: number) => NUMBERS[lang][1].format(v)
 export const km = (m: number) => (m < 99_950 ? n1(m / 1000) : n0(m / 1000))
 export const hm = (s: number) => {
   const min = Math.round(s / 60)
   return min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')}`
 }
+/** A race time: 25:30 or 1:05:19. Cut, not rounded, like a stopwatch. */
+export const clock = (s: number) => {
+  const [h, m, sec] = [Math.floor(s / 3600), Math.floor((s % 3600) / 60), Math.floor(s % 60)].map(String)
+  return h === '0' ? `${m}:${sec.padStart(2, '0')}` : `${h}:${m.padStart(2, '0')}:${sec.padStart(2, '0')}`
+}
 export const pace = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`
 const at = (iso: string) => new Date(`${iso}T12:00:00`)
-export const day = (iso: string) => at(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
-export const short = (iso: string) => at(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace('Sept', 'Sep')
-export const weekday = (iso: string) => at(iso).toLocaleDateString('en-GB', { weekday: 'long' })
-export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-export const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+export const day = (iso: string) => lang === 'sl' ? `${at(iso).getDate()}. ${SL_MONTHS_OF[at(iso).getMonth()]}` : at(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+export const short = (iso: string) => lang === 'sl' ? `${at(iso).getDate()}. ${MONTHS[at(iso).getMonth()]}` : at(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace('Sept', 'Sep')
+export const weekday = (iso: string) => lang === 'sl' ? SL_WEEKDAYS[at(iso).getDay()] : at(iso).toLocaleDateString('en-GB', { weekday: 'long' })
+export { DAYS, MONTHS, MONTH_NAMES } from './i18n'
 
 /** A sport's main number with its unit */
 export const measure = (metric: Metric, v: number): [string, string] =>

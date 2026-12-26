@@ -1,0 +1,58 @@
+﻿GARMIN WRAPPED 2026
+Tvoje leto iz tvojih Garminovih podatkov. Teče v tvojem računalniku in nihče drug ga ne vidi.
+
+
+1. ZAŽENI APLIKACIJO
+
+   Najprej razširi (unzip) mapo. Ne zaganjaj aplikacije kar iz datoteke ZIP.
+
+   Windows:  dvoklikni  "Start Garmin Wrapped.bat"
+   Mac:      dvoklikni  "Start Garmin Wrapped.command"
+
+   Ni Pythona v računalniku? Aplikacija to pove in odpre stran za prenos.
+   V sistemu Windows v prvem oknu namestitve označi "Add python.exe to PATH".
+
+   Prvi zagon traja minuto ali dve. Potem se brskalnik odpre sam.
+   Malo okno z besedilom naj ostane odprto. Ko ga zapreš, se aplikacija ustavi.
+
+   Te računalnik opozori na datoteko?
+   Windows:  izberi "More info" (Več informacij) in "Run anyway" (Vseeno zaženi).
+   Mac:      odpri System Settings > Privacy & Security, pojdi navzdol
+             in izberi "Open Anyway".
+   To naredi samo, če zaupaš osebi, ki ti je datoteko poslala.
+
+
+2. PRIDOBI GARMINOV KLJUČ
+
+   Ključ aplikaciji dovoli branje tvojih Garminovih podatkov. Je brezplačen.
+
+   a) Odpri to stran in se prijavi s svojim Garminovim računom:
+      https://connect.garmin.com/app/settings/personalApiToken
+
+   b) Izberi "Create Key".
+   c) Preberi in sprejmi pogoje.
+   d) Izberi, kako dolgo naj ključ velja. Najdlje je eno leto.
+   e) Izberi "Create".
+   f) Ključ kopiraj TAKOJ. Garmin ga pokaže samo enkrat.
+      Je že izginil? Izbriši ga in ustvari novega.
+
+
+3. DODAJ KLJUČ V APLIKACIJO
+
+   a) Prilepi ključ v polje "Ključ Personal API".
+   b) Izberi "Poveži".
+   c) Počakaj na konec. Prvič lahko traja nekaj minut.
+   d) Izberi "Odpri moje leto".
+
+   Ne vidiš polja? Izberi ikono ure, zadnjo v vrstici na dnu.
+   Aplikacija ni v slovenščini? Izberi "SL" v vrstici na dnu ali "Slovenščina" zgoraj desno.
+
+
+NAJ KLJUČ OSTANE TVOJ
+
+   Kdor ima tvoj ključ, lahko bere tvoje Garminove podatke. Ne pošiljaj ga nikomur
+   in ne deli te mape, ko je ključ že v njej.
+   Ključ lahko kadarkoli izbrišeš na isti Garminovi strani.
+
+
+Več pomoči (v angleščini): README.md

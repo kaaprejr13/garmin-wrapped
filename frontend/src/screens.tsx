@@ -1,16 +1,17 @@
 import { useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import {
-  DAYS, MONTHS, MONTH_NAMES, api, colorOf, day, hm, km, measure, n0, n1, pace, short, weekday,
-  type BodyMetric, type Ride, type Route, type Sport, type TrackPoint, type Year,
+  DAYS, MONTHS, MONTH_NAMES, api, clock, colorOf, day, hm, km, measure, n0, n1, pace, short, weekday,
+  type BodyMetric, type Fastest, type Ride, type Route, type Sport, type TrackPoint, type Year,
 } from './api'
 import { BodyFigure, HEAT_LEGEND, heat } from './Figure'
 import { useSize } from './hooks'
+import { tr } from './i18n'
 import { TileMap } from './TileMap'
 import { AsTable, Big, Blocks, Card, Donut, HBars, Line, Peaks, Ring, Rows, Slashed, Table, Tip, monthBlocks, type Detail, type Part, type RowItem, type Series } from './ui'
 
 export type Ctx = { y: Year; routes: Route[] | null; full: boolean; open: (id: number) => void; go: (screen: string) => void }
 
-export const titleOf = (y: Year, group: string) => [...y.chapters, ...y.also_did].find(c => c.id === group)?.title ?? group
+export const titleOf = (y: Year, group: string) => tr([...y.chapters, ...y.also_did].find(c => c.id === group)?.title ?? group)
 const perMonth = (y: Year) => y.months.filter(m => m.started).length
 
 // ---------------------------------------------------------------- shared pieces
@@ -71,7 +72,7 @@ function Sessions({ rows, y, open, area, title, n }: { rows: Ride[]; y: Year; op
       <Big value={n} unit="sessions" />
       <div className="scroll sessions" tabIndex={0}>
         <table>
-          <thead><tr><th>Session</th><th>Date</th><th>km</th><th>Time</th><th>Climb</th></tr></thead>
+          <thead><tr>{['Session', 'Date', 'km', 'Time', 'Climb'].map(h => <th key={h}>{tr(h)}</th>)}</tr></thead>
           <tbody>{list.map(a => (
             <tr key={a.id} onClick={() => open(a.id)}>
               <td><button onClick={e => { e.stopPropagation(); open(a.id) }}><i className="dot" style={{ background: colorOf(a.group) }} />{a.name || titleOf(y, a.group)}</button></td>
@@ -121,7 +122,7 @@ function Timeline({ y, area, open }: { y: Year; area: string; open: Ctx['open'] 
         <div className="pins">
           {pins.map((p, i) => (
             <button key={p.a.id} className={`pin l${p.level} ${p.x > 0.8 ? 'left' : ''}`} style={{ left: `${p.x * 100}%`, animationDelay: `${700 + i * 140}ms` }} onClick={() => open(p.a.id)}>
-              <i style={{ borderColor: colorOf(p.a.group) }} /><b>{p.title}</b><code>{short(p.a.date)}{p.a.distance_m ? ` / ${km(p.a.distance_m)} km` : ''}</code>
+              <i style={{ borderColor: colorOf(p.a.group) }} /><b>{tr(p.title)}</b><code>{short(p.a.date)}{p.a.distance_m ? ` / ${km(p.a.distance_m)} km` : ''}</code>
             </button>
           ))}
         </div>
@@ -131,7 +132,7 @@ function Timeline({ y, area, open }: { y: Year; area: string; open: Ctx['open'] 
             return (
               <div key={i} style={{ flexGrow: new Date(y.year, i + 1, 0).getDate(), animationDelay: `${200 + i * 45}ms` }} title={m.duration_s ? `${MONTH_NAMES[i]}: ${hm(m.duration_s)}` : MONTH_NAMES[i]}>
                 <i style={part > 0 ? { background: m.top ? colorOf(m.top) : undefined, opacity: 0.2 + 0.75 * part } : undefined} />
-                <span>{m.top ? titleOf(y, m.top) : m.started ? 'Quiet' : ''}</span>
+                <span>{m.top ? titleOf(y, m.top) : m.started ? tr('Quiet') : ''}</span>
               </div>
             )
           })}
@@ -213,6 +214,19 @@ function TotalsScreen({ y, go }: Ctx) {
   )
 }
 
+export const distanceName = (metres: number) => (metres === 21098 ? 'Half marathon' : metres === 42195 ? 'Marathon' : `${metres / 1000} km`)
+export const fastestName = (metres: number) => (metres < 21000 || metres === 40000 ? `Fastest ${metres / 1000} km` : `Fastest ${distanceName(metres).toLowerCase()}`)
+
+function FastestCard({ list, area, open, color }: { list: Fastest[]; area: string; open: Ctx['open']; color: string }) {
+  const main = list.find(f => f.metres === 5000) ?? list[0]
+  return (
+    <Card title="Fastest times" pill="Best stretch inside any run" area={area} foot={list.length < 4 ? 'Garmin. Pauses count, so this can be slower than your moving time.' : undefined}>
+      <Big text={clock(main.seconds)} unit={distanceName(main.metres)} sub={[`${clock(main.pace_s_km)} per km`, day(main.activity.date)]} />
+      <Rows items={list.filter(f => f !== main).map(f => ({ title: distanceName(f.metres), sub: `${clock(f.pace_s_km)} per km / ${day(f.activity.date)}`, value: clock(f.seconds), dot: color, onClick: () => open(f.activity.id) }))} />
+    </Card>
+  )
+}
+
 function SportScreen({ y, open, full, group }: Ctx & { group: string }) {
   const s = y.sports[group], color = colorOf(group), title = titleOf(y, group)
   const star = s.highlight && y.activities.find(a => a.id === s.highlight!.id)
@@ -223,6 +237,7 @@ function SportScreen({ y, open, full, group }: Ctx & { group: string }) {
   const add = (t: string, a: Ride | null, value: Detail) => { if (a && value) best.push({ title: t, sub: day(a.date), value, dot: color, onClick: () => open(a.id) }) }
   if (group !== 'skiing') add('Longest distance', s.longest, s.longest?.distance_m && `${km(s.longest.distance_m)} km`)
   if (s.metric !== 'distance_m') add('Longest time', s.longest_time, s.longest_time && hm(s.longest_time.duration_s))
+  if (group === 'cycling') s.fastest.forEach(f => add(fastestName(f.metres), f.activity, clock(f.seconds)))
   add('Most climbing', s.most_climbing, s.most_climbing?.gain_m && `${n0(s.most_climbing.gain_m)} m`)
   if (s.biggest_month) best.push({ title: 'Biggest month', sub: MONTH_NAMES[s.biggest_month.month - 1], value: text(s.biggest_month.value), dot: color })
   if (s.biggest_week) best.push({ title: 'Biggest week', sub: `From ${day(s.biggest_week.monday)}`, value: text(s.biggest_week.value), dot: color })
@@ -243,7 +258,7 @@ function SportScreen({ y, open, full, group }: Ctx & { group: string }) {
           ? <Card title="What kind" pill={`${s.kinds.length} types`} area="c"><Big value={Math.round((s.kinds.reduce((m, k) => Math.max(m, k.count), 0) / s.count) * 100)} unit={`% ${s.kinds.reduce((m, k) => (k.count > m.count ? k : m)).name.toLowerCase()}`} />
               <Donut parts={s.kinds.map((k, i) => ({ name: k.name, value: k.count, color: i ? (i % 2 ? '#ffffff' : color) + shades[i] : color, text: k.distance_m ? `${km(k.distance_m)} km` : `${k.count} ×` }))} /></Card>
           : <Card title="Which day" pill="Sessions" area="c"><Big text={DAYS[busiest]} unit="most often" /><Blocks items={s.weekdays.map((v, i) => ({ label: DAYS[i], value: v, tip: `${v} ×` }))} color={color} hot={busiest} marks={[0, 1, 2, 3, 4, 5, 6]} /></Card>}
-        {s.gain_m && s.triglavs && s.triglavs >= 0.5
+        {group === 'running' && s.fastest.length ? <FastestCard list={s.fastest} area="d" open={open} color={color} /> : s.gain_m && s.triglavs && s.triglavs >= 0.5
           ? <Card title="Climbing" pill={`${n1(s.triglavs)} × Triglav`} area="d" foot="Triglav from sea level is 2,864 m"><Big value={s.gain_m} unit="m up" /><Peaks count={s.triglavs} color={color} /></Card>
           : s.ski
             ? <Card title="On the slopes" pill={`${s.active_days} days`} area="d"><Big value={s.top_speed_kmh ?? 0} unit="km/h top speed" /><Rows items={[...(s.ski.runs ? [{ title: 'Runs', value: n0(s.ski.runs), dot: color }] : []), { title: 'Days', value: `${s.active_days}`, dot: color }, { title: 'Descent per day', value: `${n0(s.ski.descent_per_day_m ?? 0)} m`, dot: color }]} /></Card>
@@ -276,9 +291,10 @@ function Records({ y, open, full }: Ctx) {
   const r = y.records
   const rows: RowItem[] = []
   const ride = (title: string, a: Ride | null, value: Detail) => { if (a && value) rows.push({ title, sub: `${a.name || titleOf(y, a.group)} / ${day(a.date)}`, value, dot: colorOf(a.group), onClick: () => open(a.id) }) }
-  if (y.highlight?.chosen) ride('Highlight', y.highlight, y.highlight.distance_m && `${km(y.highlight.distance_m)} km`)
+  if (y.highlight?.chosen && y.highlight.id !== r.longest_ride?.id) ride('Highlight', y.highlight, y.highlight.distance_m && `${km(y.highlight.distance_m)} km`)
   ride('Longest ride', r.longest_ride, r.longest_ride?.distance_m && `${km(r.longest_ride.distance_m)} km`)
   ride('Longest run', r.longest_run, r.longest_run?.distance_m && `${km(r.longest_run.distance_m)} km`)
+  r.fastest_runs.filter(f => f.metres === 5000 || f.metres === 10000).forEach(f => ride(fastestName(f.metres), f.activity, clock(f.seconds)))
   ride('Most climbing', r.most_climbing, r.most_climbing?.gain_m && `${n0(r.most_climbing.gain_m)} m`)
   if (r.longest_day) rows.push({ title: 'Longest day', sub: `${weekday(r.longest_day.date)}, ${day(r.longest_day.date)}`, value: hm(r.longest_day.value), dot: '#ffffff' })
   if (r.biggest_month) rows.push({ title: 'Biggest month', sub: MONTH_NAMES[r.biggest_month.month - 1], value: hm(r.biggest_month.value), dot: '#ffffff' })
@@ -347,7 +363,7 @@ function BodyScreen({ y, full }: Ctx) {
             {b.sleep_score && <Ring value={b.sleep_score} label="sleep score" />}
             <Rows items={b.metrics.slice(0, full ? 9 : 6).map(m => ({ title: m.label, sub: `${n0(m.days)} ${m.id === 'sleep' || m.id === 'hrv' ? 'nights' : 'days'}`, value: bodyValue(m, m.mean), dot: BODY_COLOR[m.id] }))} />
           </div>
-          <h4>{first.label}, week by week</h4>
+          <h4>{tr(`${first.label}, week by week`)}</h4>
           <Blocks items={first.weeks.map(w => ({ label: short(w.monday), value: w.mean, tip: bodyValue(first, w.mean) }))} color="#9be22b" hot={first.weeks.findIndex(w => w.monday === first.best?.monday)} />
         </Card>
         {second && <Card title={second.label} pill="Weekly mean" area="b" foot={extremes(second) || undefined}><Big value={second.mean} unit={second.unit || 'on average'} format={second.id === 'sleep' || second.id === 'weight' ? n1 : n0} /><Line marks={bodyMarks(second)} series={bodySeries(second, y.year)} /></Card>}
@@ -369,7 +385,7 @@ function MusclesScreen({ y }: Ctx) {
       <Card title="Muscle map" pill={`${m.sessions} gym ${m.sessions === 1 ? 'session' : 'sessions'}`} area="a" foot="Every set your watch recorded counts as a hard set">
         <Big value={hover ? undefined : m.sets} text={hover ? `${m.by_muscle[hover] ?? 0}` : undefined} unit={hover ? `sets for ${name(hover).toLowerCase()}` : 'hard sets'} />
         <BodyFigure sets={m.by_muscle} onHover={setHover} />
-        <p className="keys">{HEAT_LEGEND.map(([t, c]) => <span key={t}><i className="dot" style={{ background: c }} />{t}</span>)}</p>
+        <p className="keys">{HEAT_LEGEND.map(([t, c]) => <span key={t}><i className="dot" style={{ background: c }} />{tr(t)}</span>)}</p>
       </Card>
       <Card title="Hard sets per muscle" pill={`Based on ${m.sessions} ${m.sessions === 1 ? 'session' : 'sessions'}`} area="b"><HBars rows={Object.entries(m.by_muscle).slice(0, 8).map(([k, v]) => ({ label: name(k), value: v, max, color: heat(v), text: `${v}` }))} /></Card>
       <Card title={m.volume_kg ? 'Weight moved' : 'Sets by month'} area="c" foot={m.volume_kg ? 'Weight times repetitions' : undefined}><Big value={m.volume_kg ?? m.sets} unit={m.volume_kg ? 'kg' : 'sets'} /><Blocks items={monthBlocks(m.months, v => `${v} sets`)} color="#a08bff" marks={[0, 6, 11]} /></Card>
@@ -390,7 +406,7 @@ function Months({ y, go }: Ctx) {
             <div key={i} className={m.duration_s === max ? 'best' : ''} style={{ animationDelay: `${250 + i * 50}ms` }}>
               <b>{MONTHS[i]}</b><code>{m.count ? `${m.count} ×` : ' '}</code>
               <span><i style={{ height: `${((m.duration_s ?? 0) / max) * 100}%`, background: m.top ? colorOf(m.top) : undefined }} /></span>
-              <code>{m.duration_s ? hm(m.duration_s).replace(/ \d\d$/, '') : m.started ? 'rest' : ''}</code>
+              <code>{m.duration_s ? hm(m.duration_s).replace(/ \d\d$/, '') : m.started ? tr('rest') : ''}</code>
             </div>
           ))}
         </div>
@@ -405,8 +421,8 @@ function Persona({ y }: Ctx) {
   return (
     <Grid kind="persona">
       <Card title="Your type" pill="1 of 8" area="a" foot="Picked by simple rules, shown on the right">
-        <p className="persona">{p.name.replace(/^the /, '')}</p>
-        <p className="sub">{p.id === 'free' ? 'No single habit stood out, so no label sticks. That is a type too.' : `${won.label}: ${show(won, won.value)}. The bar for this type is ${show(won, won.needed)}, and you cleared it by the widest margin.`}</p>
+        <p className="persona">{tr(p.name.replace(/^the /, ''))}</p>
+        <p className="sub">{tr(p.id === 'free' ? 'No single habit stood out, so no label sticks. That is a type too.' : `${won.label}: ${show(won, won.value)}. The bar for this type is ${show(won, won.needed)}, and you cleared it by the widest margin.`)}</p>
         <div className="spacer" />
         <Rows items={[{ title: 'Activities looked at', value: n0(y.totals.count) }, { title: 'Sports', value: `${y.chapters.length + y.also_did.length}` }, { title: 'Types you qualified for', value: `${p.rules.filter(r => r.score >= 1).length}` }]} />
       </Card>
@@ -424,10 +440,10 @@ function Closing({ y, go }: Ctx) {
     <Grid kind="closing">
       <Card title="Time" area="a"><Big value={(t.duration_s ?? 0) / 3600} unit="hours" sub={`${n0(t.active_days)} active days`} /><Blocks items={weekBlocks(y)} color="#4d86ff" marks={[]} /></Card>
       <Card title={t.distance_m ? 'Distance' : 'Activities'} area="b"><Big value={t.distance_m ? t.distance_m / 1000 : t.count} unit={t.distance_m ? 'km' : 'in total'} sub={t.gain_m ? `${n0(t.gain_m)} m of climbing` : undefined} /><Blocks items={y.months.map((m, i) => ({ label: MONTHS[i], value: m.distance_m ?? m.count, tip: m.distance_m ? `${km(m.distance_m)} km` : `${m.count}` }))} color="#3fd6a0" marks={[]} /></Card>
-      <Card title="You were" area="c"><p className="persona small">{y.persona ? y.persona.name.replace(/^the /, '') : `${n0(t.count)} activities`}</p>{y.highlight && <Rows items={[{ title: y.highlight.name || 'Highlight', sub: day(y.highlight.date), value: y.highlight.distance_m ? `${km(y.highlight.distance_m)} km` : hm(y.highlight.duration_s), dot: colorOf(y.highlight.group) }]} />}</Card>
+      <Card title="You were" area="c"><p className="persona small">{tr(y.persona ? y.persona.name.replace(/^the /, '') : `${n0(t.count)} activities`)}</p>{y.highlight && <Rows items={[{ title: y.highlight.name || 'Highlight', sub: day(y.highlight.date), value: y.highlight.distance_m ? `${km(y.highlight.distance_m)} km` : hm(y.highlight.duration_s), dot: colorOf(y.highlight.group) }]} />}</Card>
       <Card title="Your sports" area="d"><Donut parts={sportParts(y)} /></Card>
-      <Card title="What now" area="e"><p className="sub">Every number here can be opened, filtered and hovered in the dashboard.</p><div className="spacer" />
-        <div className="row"><button className="main" onClick={() => go('overview')}>Explore the dashboard</button><button onClick={() => go('replay')}>Replay the year</button></div></Card>
+      <Card title="What now" area="e"><p className="sub">{tr('Every number here can be opened, filtered and hovered in the dashboard.')}</p><div className="spacer" />
+        <div className="row"><button className="main" onClick={() => go('overview')}>{tr('Explore the dashboard')}</button><button onClick={() => go('replay')}>{tr('Replay the year')}</button></div></Card>
     </Grid>
   )
 }
@@ -482,7 +498,7 @@ export function Head({ y, screen }: { y: Year; screen: string }) {
   const line = y.headlines[screen === 'map' ? 'routes' : screen]
   return (
     <div className="head">
-      <p className="eyebrow">{eyebrow}</p>
+      <p className="eyebrow">{tr(eyebrow)}</p>
       {line && <h1>{line.white} <em>{line.accent}</em></h1>}
       <p className="context"><Slashed parts={parts} /></p>
     </div>

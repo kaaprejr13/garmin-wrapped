@@ -322,3 +322,62 @@ def test_comparisons_are_rounded_down(group, s, words):
 def test_unheard_of_sport_still_gets_a_sentence():
     h = headlines.sport("curling_v2", {"count": 6, "duration_s": 7200})
     assert "Curling" in h["white"] and "2 h 00" in h["accent"]
+
+
+# fastest times ----------------------------------------------------------------------------
+
+def test_fastest_times_come_from_any_run_and_name_it():
+    acts = load(raw(1, "2026-10-06 16:00:00", "running", km=7.5, fastestSplit_1000=272.4, fastestSplit_5000=1573.0),
+                raw(2, "2026-10-10 16:00:00", "trail_running", km=7.5, fastestSplit_1000=277.0, fastestSplit_5000=1530.0, fastestSplit_10000=None),
+                raw(3, "2026-10-11 16:00:00", km=80, fastestSplit_1000=60.0, fastestSplit_40000=4800.0))
+    f = stats.fastest(acts, "running")
+    assert [(x["metres"], x["seconds"], x["activity"]["id"]) for x in f] == [(1000, 272.4, 1), (5000, 1530, 2)] and f[1]["pace_s_km"] == 306
+    assert stats.records(acts)["fastest_runs"] == f and stats.sport(acts, "cycling")["fastest"][0]["seconds"] == 4800
+    assert stats.fastest(acts, "tennis") == [] and stats.sport([], "running")["fastest"] == []
+
+
+# Slovenian --------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("n, expected", [(1, "dan"), (2, "dneva"), (3, "dnevi"), (4, "dnevi"), (5, "dni"), (11, "dni"), (12, "dni"),
+                                         (100, "dni"), (101, "dan"), (102, "dneva"), (103, "dnevi"), (111, "dni")])
+def test_slovenian_plurals(n, expected):
+    assert headlines.form(n, *headlines.DNI) == expected
+
+
+def every_headline(lang):
+    """Each headline function over a wide range of data."""
+    full = {"count": 9, "active_days": 9, "distance_m": None, "duration_s": 3600.0, "loss_m": None, "gain_m": None, "biggest_month": None, "active_months": 5}
+    for n in (1, 2, 3, 5, 12, 101, 102):
+        t = {"count": n, "active_days": n, "duration_s": n * 40000.0}
+        month = {"month": n % 12 + 1, "value": 60_000.0}
+        for group, more in [("cycling", {"gain_m": 9000.0 * n}), ("cycling", {"distance_m": 150_000.0, "biggest_month": month}), ("cycling", {"distance_m": 150_000.0 * n}),
+                            ("cycling", {"duration_s": 9000.0 * n}), ("cycling", {}), ("running", {"distance_m": 85_000.0 * n}), ("running", {"duration_s": 20000.0}),
+                            ("walking", {"distance_m": 47_000.0 * n}), ("skiing", {"loss_m": 18_000.0 * n}), ("skiing", {"loss_m": 2_900.0 * min(n, 6)}), ("skiing", {}),
+                            ("tennis", {"duration_s": 15_000.0 * n}), ("tennis", {}), ("disc_golf", {"duration_s": 9000.0 * n}), ("disc_golf", {"duration_s": 60.0}),
+                            ("strength", {}), ("curling", {})]:
+            yield headlines.sport(group, {**full, "count": n, "active_days": n, **more}, lang)
+        yield from (headlines.opening(t, 2026, lang), headlines.totals(t, lang), headlines.totals({**t, "duration_s": 60.0}, lang), headlines.closing(t, 2026, lang),
+                    headlines.overview(t, {"id": "cycling", "title": "Cycling", "duration_s": 100.0}, lang), headlines.also([{}] * n, lang), headlines.routes(n, lang), headlines.replay(t, lang),
+                    headlines.records({"longest_day": {"value": 5000.0 * n}, "longest_streak": {"days": n}}, lang),
+                    headlines.months([{"month": n % 12 + 1, "duration_s": 5000.0}], lang))
+        for m in headlines.REGION:
+            yield headlines.muscles({"by_muscle": {m: n}}, lang)
+        for key in ("sleep", "rhr", "stress"):
+            yield headlines.body({"metrics": [{"id": key, "label": "Stress", "mean": 7.3 if key == "sleep" else 47, "days": n}]}, lang)
+    for p in headlines.PERSONA_LINES:
+        yield headlines.persona({"id": p, "name": "the X"}, lang)
+
+
+def test_both_languages_always_have_the_same_rules_and_whole_sentences():
+    english, slovene = list(every_headline("en")), list(every_headline("sl"))
+    assert [h["rule"] for h in english] == [h["rule"] for h in slovene]
+    for h in slovene:
+        text = f"{h['white']} {h['accent']}"
+        assert h["white"][-1] in ".!?" and h["accent"][-1] in ".!?" and "None" not in text
+        assert not any(w in text.split() for w in ("the", "of", "and", "hours", "days", "with", "you")), text
+
+
+def test_slovenian_never_guesses_a_gender():
+    import re
+    guess = re.compile(r"\bsi (\w+(al|el|il|la|šel|šla))\b|\b(prehodil|pretekel|prekolesaril|dosegel|plezal)", re.I)
+    assert not [h for h in every_headline("sl") if guess.search(h["white"] + " " + h["accent"])]

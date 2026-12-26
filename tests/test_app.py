@@ -53,6 +53,8 @@ def test_a_refused_key_is_not_saved_or_repeated(monkeypatch):
 def test_sample_year_is_labelled_and_stays_apart():
     y = web.get("/api/year?sample=true").json()
     s = y["sports"]["cycling"]
+    assert web.get("/api/year?sample=true&lang=sl").json()["headlines"]["replay"]["white"] == "Poglej, kako raste."
+    assert web.get("/api/year?sample=true&lang=xx").status_code == 422
     assert y["sample"] is True and s["highlight"]["name"] == sample.HIGHLIGHT and y["photos"] == {}
     assert s["cumulative"][-1]["total"] == pytest.approx(s["distance_m"]) and sum(s["months"]) == pytest.approx(s["distance_m"])
     assert sum(k["count"] for k in s["kinds"]) == s["count"] and sum(w["value"] for w in y["weeks"]) == pytest.approx(y["totals"]["duration_s"])

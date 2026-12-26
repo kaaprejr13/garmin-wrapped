@@ -6,6 +6,7 @@ import { api, day, type Photo, type PhotoInfo, type Route, type Status, type Yea
 import { Connect } from './Connect'
 import { ActivityPanel, Replay } from './extras'
 import { calm } from './hooks'
+import { lang as startLang, setLang, tr } from './i18n'
 import { paintScene } from './scene'
 import { Head, Screen, forgetTracks, titleOf } from './screens'
 import { ShareDialog } from './share'
@@ -35,7 +36,7 @@ const ICONS: Record<string, ReactNode> = {
 
 const Icon = ({ name }: { name: string }) => <svg viewBox="0 0 24 24" aria-hidden>{ICONS[name] ?? ICONS.sport}</svg>
 const DockButton = ({ icon, label, on, onClick }: { icon: string; label: string; on?: boolean; onClick: () => void }) => (
-  <button className={on ? 'on' : ''} aria-label={label} aria-pressed={on} onClick={onClick}><Icon name={icon} /><span>{label}</span></button>
+  <button className={on ? 'on' : ''} aria-label={tr(label)} aria-pressed={on} onClick={onClick}><Icon name={icon} /><span>{tr(label)}</span></button>
 )
 
 type LayerInfo = { key: string; screen: string; photo?: Photo }
@@ -71,14 +72,14 @@ function PhotoPanel({ y, screen, highlight, onChange, onClose }: { y: Year; scre
     api.photos().then(setPhotos, e => setProblem((e as Error).message))
   }, [])
   return (
-    <div className="card panel" role="dialog" aria-label="Photo and highlight" tabIndex={-1} ref={panel}>
-      <header><h2>Photo behind this screen</h2><button className="quiet" onClick={onClose}>Close</button></header>
-      {photos?.length === 0 && <p>Put your own pictures in the <b>photos</b> folder of this project, then open this again. Each screen picks one taken around the same time.</p>}
+    <div className="card panel" role="dialog" aria-label={tr('Photo and highlight')} tabIndex={-1} ref={panel}>
+      <header><h2>{tr('Photo behind this screen')}</h2><button className="quiet" onClick={onClose}>{tr('Close')}</button></header>
+      {photos?.length === 0 && <p>{tr('Put your own pictures in the photos folder of this project, then open this again. Each screen picks one taken around the same time.')}</p>}
       {photos && photos.length > 0 && (
         <div className="thumbs">
-          <button className={now?.chosen ? '' : 'on'} onClick={() => run(api.choosePhoto(screen, null))}>Pick by date</button>
+          <button className={now?.chosen ? '' : 'on'} onClick={() => run(api.choosePhoto(screen, null))}>{tr('Pick by date')}</button>
           {photos.map(p => (
-            <button key={p.id} className={now?.id === p.id ? 'on' : ''} onClick={() => run(api.choosePhoto(screen, p.id))} aria-label={p.taken ? `Photo from ${day(p.taken)}` : 'Photo without a date'}>
+            <button key={p.id} className={now?.id === p.id ? 'on' : ''} onClick={() => run(api.choosePhoto(screen, p.id))} aria-label={tr(p.taken ? `Photo from ${day(p.taken)}` : 'Photo without a date')}>
               <img src={`/api/photos/${p.id}?thumb=true`} alt="" loading="lazy" />
             </button>
           ))}
@@ -86,11 +87,11 @@ function PhotoPanel({ y, screen, highlight, onChange, onClose }: { y: Year; scre
       )}
       {!y.sample && (
         <form onSubmit={e => { e.preventDefault(); void run(api.chooseHighlight(text)) }}>
-          <label htmlFor="hl">Highlight of the year: part of its name in Garmin, or your own title and its date, like Island trip @ 2026-08-15. Leave empty for the longest one.</label>
-          <div className="row"><input id="hl" value={text} maxLength={120} onChange={e => setText(e.target.value)} /><button>Save</button></div>
+          <label htmlFor="hl">{tr('Highlight of the year: part of its name in Garmin, or your own title and its date, like Island trip @ 2026-08-15. Leave empty for the longest one.')}</label>
+          <div className="row"><input id="hl" value={text} maxLength={120} onChange={e => setText(e.target.value)} /><button>{tr('Save')}</button></div>
         </form>
       )}
-      {problem && <p className="problem" role="alert">{problem}</p>}
+      {problem && <p className="problem" role="alert">{tr(problem)}</p>}
     </div>
   )
 }
@@ -104,6 +105,7 @@ const fromAddress = () => {
 const LABELS: Record<string, string> = { overview: 'Overview', map: 'Map', body: 'Body', muscles: 'Muscles', records: 'Records', replay: 'Replay' }
 
 function App() {
+  const [lang, setLangState] = useState(startLang)
   const [first] = useState(fromAddress)
   const [status, setStatus] = useState<Status | null>(null)
   const [sample, setSample] = useState(first.sample)
@@ -127,11 +129,11 @@ function App() {
   }, [])
   const load = useCallback(async () => {
     try {
-      setYear(await api.year(sample))
+      setYear(await api.year(sample, lang))
       setProblem(null)
       api.routes(sample).then(setRoutes, () => setRoutes([]))
     } catch (e) { setProblem((e as Error).message) }
-  }, [sample])
+  }, [sample, lang])
   useEffect(() => { void refresh() }, [refresh])
   const busy = status?.sync.state === 'running' || status?.sync.state === 'waiting'
   useEffect(() => {
@@ -184,6 +186,8 @@ function App() {
     move({ mode: 'story', screen: '' })
   }
   const go = (id: string) => move({ mode: 'dash', screen: id })
+  const other = lang === 'en' ? 'sl' : 'en', otherName = other === 'sl' ? 'Slovenščina' : 'English'
+  const swap = () => { setLang(other); setLangState(other) }
   const ctx = year && { y: year, routes, open: setDetail, go }
   const back = screen === 'map' ? 'routes' : screen ?? 'connect'
 
@@ -192,34 +196,36 @@ function App() {
       <Backdrop screen={back} photo={mode === 'connect' ? undefined : year?.photos[back]} />
       {mode === 'connect' && status && <div className={leaving ? 'page leaving' : 'page'}><Connect status={status} refresh={refresh} onSample={() => start(true)} onOpen={() => start(false)} /></div>}
       {mode !== 'connect' && ctx && screen && (
-        <main key={`${mode}${screen}${sample}`} className={`page screen ${mode} ${leaving ? 'leaving' : ''}`} onClick={click}>
+        <main key={`${mode}${screen}${sample}${lang}`} className={`page screen ${mode} ${leaving ? 'leaving' : ''}`} onClick={click}>
           <Head y={ctx.y} screen={screen} />
           {screen === 'replay' ? <Replay {...ctx} /> : <Screen {...ctx} id={screen} full={mode === 'dash'} />}
-          {mode === 'dash' && <p className="credit">{sample ? 'Sample data, not a real year. ' : ''}Data from Garmin, stored on this computer. {ctx.y.photos[back] ? 'Photo: your own. ' : 'Landscape: painted by this app. '}Maps © OpenStreetMap contributors.</p>}
+          {mode === 'dash' && <p className="credit">{sample ? tr('Sample data, not a real year. ') : ''}{tr('Data from Garmin, stored on this computer. ')}{tr(ctx.y.photos[back] ? 'Photo: your own. ' : 'Landscape: painted by this app. ')}{tr('Maps © OpenStreetMap contributors.')}</p>}
         </main>
       )}
       {mode === 'story' && year && screen && (
-        <div className="steps" role="group" aria-label={`Part ${step + 1} of ${story.length}`}>
-          {sample && <span className="pill sample"><i />Sample data</span>}
-          <div>{story.map((s, i) => <button key={s} aria-label={`Part ${i + 1}`} className={i === step ? 'now' : i < step ? 'past' : ''} onClick={() => move({ mode: 'story', screen: s })} />)}</div>
+        <div className="steps" role="group" aria-label={tr(`Part ${step + 1} of ${story.length}`)}>
+          {sample && <span className="pill sample"><i />{tr('Sample data')}</span>}
+          <div>{story.map((s, i) => <button key={s} aria-label={tr(`Part ${i + 1}`)} className={i === step ? 'now' : i < step ? 'past' : ''} onClick={() => move({ mode: 'story', screen: s })} />)}</div>
           <code>{step + 1}/{story.length}</code>
         </div>
       )}
-      {mode === 'dash' && sample && <div className="steps"><span className="pill sample"><i />Sample data</span></div>}
-      {mode && mode !== 'connect' && year && !story.length && <main className="page screen"><section className="card alone"><h2>Nothing here yet</h2><p>There are no activities from {year.year} on this computer.</p><div className="row"><button onClick={() => move({ mode: 'connect', screen: '' })}>Garmin connection</button></div></section></main>}
-      {problem && <p className="problem floating" role="alert">{problem}</p>}
+      {mode === 'dash' && sample && <div className="steps"><span className="pill sample"><i />{tr('Sample data')}</span></div>}
+      {mode && mode !== 'connect' && year && !story.length && <main className="page screen"><section className="card alone"><h2>{tr('Nothing here yet')}</h2><p>{tr(`There are no activities from ${year.year} on this computer.`)}</p><div className="row"><button onClick={() => move({ mode: 'connect', screen: '' })}>{tr('Garmin connection')}</button></div></section></main>}
+      {problem && <p className="problem floating" role="alert">{tr(problem)}</p>}
       {panel && year && screen && mode !== 'connect' && <PhotoPanel y={year} screen={back} highlight={status?.highlight ?? ''} onClose={() => setPanel(false)} onChange={async () => { await refresh(); await load() }} />}
       {sharing && year && mode === 'story' && screen && <ShareDialog y={year} screen={screen} onClose={() => setSharing(false)} />}
       {detail !== null && year && <ActivityPanel id={detail} y={year} onClose={() => setDetail(null)} />}
 
+      {!(year && dash.length > 0) && <div className="steps"><button className="quiet" lang={other} onClick={swap}>{otherName}</button></div>}
       {year && dash.length > 0 && (
         <nav className="dock" aria-label="Screens">
-          <button className={`logo ${mode === 'story' ? 'on' : ''}`} aria-label="Story" onClick={() => move({ mode: 'story', screen: story[0] })}>GW<span>Story</span></button>
+          <button className={`logo ${mode === 'story' ? 'on' : ''}`} aria-label={tr('Story')} onClick={() => move({ mode: 'story', screen: story[0] })}>GW<span>{tr('Story')}</span></button>
           {dash.map(d => <DockButton key={d} icon={d} label={d.startsWith('sport-') ? titleOf(year, d.slice(6)) : LABELS[d]} on={mode === 'dash' && screen === d} onClick={() => go(d)} />)}
           <i className="gap" />
           {mode === 'story' && <DockButton icon="share" label="Share this card" on={sharing} onClick={() => setSharing(true)} />}
           {mode !== 'connect' && <DockButton icon="table" label="Show as tables" on={asTable} onClick={() => setAsTable(t => !t)} />}
           {mode !== 'connect' && <DockButton icon="photo" label="Photo and highlight" on={panel} onClick={() => setPanel(p => !p)} />}
+          <button className="lang" lang={other} aria-label={otherName} onClick={swap}>{other.toUpperCase()}<span>{otherName}</span></button>
           <DockButton icon="connect" label="Garmin connection" on={mode === 'connect'} onClick={() => move({ mode: 'connect', screen: '' })} />
         </nav>
       )}

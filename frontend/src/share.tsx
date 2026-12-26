@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { MONTHS, api, colorOf, day, hm, km, measure, n0, n1, type TrackPoint, type Year } from './api'
+import { MONTHS, api, clock, colorOf, day, hm, km, measure, n0, n1, type TrackPoint, type Year } from './api'
 import { paintBody } from './Figure'
 import { paintScene } from './scene'
+import { tr, trUnit } from './i18n'
 import { titleOf } from './screens'
 import { busiest } from './TileMap'
 
@@ -27,7 +28,9 @@ export function posterOf(y: Year, screen: string): Poster {
   if (screen.startsWith('sport-')) {
     const g = screen.slice(6), s = y.sports[g], [v, u] = measure(s.metric, s.metric_total ?? 0)
     const stats: Stat[] = [[v, u, s.metric === 'loss_m' ? 'downhill' : 'in total'], [n0(s.count), '', 'sessions']]
-    if (s.gain_m) stats.push([n0(s.gain_m), 'm', 'climbing'])
+    const five = g === 'running' && s.fastest.find(f => f.metres === 5000)
+    if (five) stats.push([clock(five.seconds), '', 'fastest 5 km'])
+    else if (s.gain_m) stats.push([n0(s.gain_m), 'm', 'climbing'])
     else if (s.top_speed_kmh && g === 'skiing') stats.push([n0(s.top_speed_kmh), 'km/h', 'top speed'])
     else if (s.average_s) stats.push([hm(s.average_s), '', 'on average'])
     const star = s.highlight && y.activities.find(a => a.id === s.highlight!.id)
@@ -42,6 +45,8 @@ export function posterOf(y: Year, screen: string): Poster {
       const rows: [string, string, string][] = []
       if (r.longest_ride?.distance_m) rows.push(['Longest ride', `${km(r.longest_ride.distance_m)} km`, colorOf('cycling')])
       if (r.longest_run?.distance_m) rows.push(['Longest run', `${km(r.longest_run.distance_m)} km`, colorOf('running')])
+      const five = r.fastest_runs.find(f => f.metres === 5000)
+      if (five) rows.push(['Fastest 5 km', clock(five.seconds), colorOf('running')])
       if (r.most_climbing?.gain_m) rows.push(['Most climbing', `${n0(r.most_climbing.gain_m)} m`, colorOf(r.most_climbing.group)])
       if (r.longest_day) rows.push(['Longest day', hm(r.longest_day.value), '#fff'])
       if (r.biggest_week) rows.push(['Biggest week', hm(r.biggest_week.value), '#fff'])
@@ -129,7 +134,7 @@ export async function drawPoster(y: Year, p: Poster, hideEnds: boolean): Promise
   const [x0, y0, iw, ih] = [M + 34, boxTop + 130, W - 2 * M - 68, boxH - 180]
   ctx.save()
   ctx.beginPath(); ctx.rect(M, boxTop, W - 2 * M, 100); ctx.clip()
-  say(p.visual.title, x0, boxTop + 72, `600 34px ${FONT}`)
+  say(tr(p.visual.title), x0, boxTop + 72, `600 34px ${FONT}`)
   ctx.restore()
   const v = p.visual
   if (v.kind === 'blocks') {
@@ -147,7 +152,7 @@ export async function drawPoster(y: Year, p: Poster, hideEnds: boolean): Promise
     const rad = Math.max(90, Math.min(210, (ih - listH - 40) / 2 - 26)), cx = W / 2, cy = y0 + rad + 26
     let a = -Math.PI / 2
     for (const q of v.parts) { const d = (q.value / sum) * Math.PI * 2; ctx.beginPath(); ctx.arc(cx, cy, rad, a, a + Math.max(0.01, d - 0.03)); ctx.strokeStyle = q.color; ctx.lineWidth = 46; ctx.stroke(); a += d }
-    v.parts.forEach((q, i) => { const ty = y0 + ih - listH + i * 58 + 40; ctx.beginPath(); ctx.arc(x0 + 8, ty - 10, 8, 0, 7); ctx.fillStyle = q.color; ctx.fill(); say(q.name, x0 + 34, ty, `500 32px ${FONT}`); say(q.text, x0 + iw, ty, `500 28px ${MONO}`, 'rgba(255,255,255,.9)', 'right') })
+    v.parts.forEach((q, i) => { const ty = y0 + ih - listH + i * 58 + 40; ctx.beginPath(); ctx.arc(x0 + 8, ty - 10, 8, 0, 7); ctx.fillStyle = q.color; ctx.fill(); say(tr(q.name), x0 + 34, ty, `500 32px ${FONT}`); say(q.text, x0 + iw, ty, `500 28px ${MONO}`, 'rgba(255,255,255,.9)', 'right') })
   } else if (v.kind === 'rows' || v.kind === 'bars') {
     const step = Math.min(118, ih / v.rows.length)
     v.rows.forEach((row, i) => {
@@ -155,11 +160,11 @@ export async function drawPoster(y: Year, p: Poster, hideEnds: boolean): Promise
       if (v.kind === 'rows') {
         const [name, value, color] = row as [string, string, string]
         ctx.beginPath(); ctx.arc(x0 + 8, ty - 11, 8, 0, 7); ctx.fillStyle = color; ctx.fill()
-        say(name, x0 + 36, ty, `500 36px ${FONT}`); say(value, x0 + iw, ty, `500 34px ${MONO}`, '#fff', 'right')
+        say(tr(name), x0 + 36, ty, `500 36px ${FONT}`); say(value, x0 + iw, ty, `500 34px ${MONO}`, '#fff', 'right')
         ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(x0, y0 + (i + 1) * step - 2, iw, 2)
       } else {
         const [name, part, value, color] = row as [string, number, string, string]
-        say(name, x0, ty - 12, `500 32px ${FONT}`); say(value, x0 + iw, ty - 12, `500 28px ${MONO}`, 'rgba(255,255,255,.9)', 'right')
+        say(tr(name), x0, ty - 12, `500 32px ${FONT}`); say(value, x0 + iw, ty - 12, `500 28px ${MONO}`, 'rgba(255,255,255,.9)', 'right')
         ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.roundRect(x0, ty + 10, iw, 12, 6); ctx.fill()
         ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x0, ty + 10, Math.max(12, iw * Math.min(1, part)), 12, 6); ctx.fill()
       }
@@ -187,7 +192,7 @@ export async function drawPoster(y: Year, p: Poster, hideEnds: boolean): Promise
         ctx.globalAlpha = 0.2; ctx.lineWidth = v.kind === 'route' ? 26 : 9; ctx.stroke()
         ctx.globalAlpha = 1; ctx.lineWidth = v.kind === 'route' ? 7 : 2.6; ctx.stroke()
       }
-    } else say('No route to show', W / 2, y0 + ih / 2, `500 34px ${FONT}`, 'rgba(255,255,255,.8)', 'center')
+    } else say(tr('No route to show'), W / 2, y0 + ih / 2, `500 34px ${FONT}`, 'rgba(255,255,255,.8)', 'center')
   }
 
   const stats = p.stats.slice(0, 3), cell = iw / stats.length
@@ -200,10 +205,11 @@ export async function drawPoster(y: Year, p: Poster, hideEnds: boolean): Promise
     say(value, x, statsTop + 150, `300 ${size}px ${FONT}`)
     const w = ctx.measureText(value).width
     ctx.letterSpacing = '0px'
-    if (unit) say(unit, x + w + 10, statsTop + 150, `500 30px ${FONT}`, 'rgba(255,255,255,.85)')
-    say(label, x, statsTop + 208, `500 30px ${FONT}`, 'rgba(255,255,255,.8)')
+    if (unit) say(tr(unit), x + w + 10, statsTop + 150, `500 30px ${FONT}`, 'rgba(255,255,255,.85)')
+    const n = Number(value.replace(/[.,](?=\d{3})/g, ''))
+    say(Number.isInteger(n) && !unit ? trUnit(label, n)! : tr(label), x, statsTop + 208, `500 30px ${FONT}`, 'rgba(255,255,255,.8)')
   })
-  say(y.sample ? 'Sample data, not a real year' : `${day(y.since)} to ${day(y.as_of)} ${y.year}`, M, H - 96, `500 28px ${FONT}`, 'rgba(255,255,255,.82)')
+  say(tr(y.sample ? 'Sample data, not a real year' : `${day(y.since)} to ${day(y.as_of)} ${y.year}`), M, H - 96, `500 28px ${FONT}`, 'rgba(255,255,255,.82)')
   return c
 }
 
@@ -226,16 +232,16 @@ export function ShareDialog({ y, screen, onClose }: { y: Year; screen: string; o
   }, [y, screen, hide])
   return (
     <div className="veil" onClick={e => { e.stopPropagation(); if (e.target === e.currentTarget) onClose() }}>
-      <div className="card share" role="dialog" aria-label="Share this card" tabIndex={-1} ref={box}>
-        <header><h2>Share this card</h2><button className="quiet" onClick={onClose}>Close</button></header>
+      <div className="card share" role="dialog" aria-label={tr('Share this card')} tabIndex={-1} ref={box}>
+        <header><h2>{tr('Share this card')}</h2><button className="quiet" onClick={onClose}>{tr('Close')}</button></header>
         <div className="share-body">
-          <div className="phone">{url ? <img src={url} alt="Preview of the picture" /> : <p>{problem ?? 'Drawing…'}</p>}</div>
+          <div className="phone">{url ? <img src={url} alt={tr('Preview of the picture')} /> : <p>{tr(problem ?? 'Drawing…')}</p>}</div>
           <div className="share-side">
-            <p>A 1080 × 1920 picture, made on this computer. Nothing is uploaded.</p>
-            {screen === 'body' && <p>This card holds your body data. It is only exported because you chose it.</p>}
-            {mapped && <label className="check"><input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} />Hide the first and last 500 m of every route</label>}
-            {mapped && !hide && <p className="problem">The picture now shows where you start and finish, which may be your home.</p>}
-            {url && <a className="button main" href={url} download={`garmin-wrapped-${y.year}-${screen.replace('sport-', '')}${y.sample ? '-sample' : ''}.png`}>Save picture</a>}
+            <p>{tr('A 1080 × 1920 picture, made on this computer. Nothing is uploaded.')}</p>
+            {screen === 'body' && <p>{tr('This card holds your body data. It is only exported because you chose it.')}</p>}
+            {mapped && <label className="check"><input type="checkbox" checked={hide} onChange={e => setHide(e.target.checked)} />{tr('Hide the first and last 500 m of every route')}</label>}
+            {mapped && !hide && <p className="problem">{tr('The picture now shows where you start and finish, which may be your home.')}</p>}
+            {url && <a className="button main" href={url} download={`garmin-wrapped-${y.year}-${screen.replace('sport-', '')}${y.sample ? '-sample' : ''}.png`}>{tr('Save picture')}</a>}
           </div>
         </div>
       </div>

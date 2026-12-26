@@ -3,6 +3,18 @@
 Your 2026 from your own Garmin data: first a story, then a dashboard to explore.
 
 It runs on your computer and shows only your data. Nothing is uploaded anywhere.
+Available in English and Slovenian (*na voljo tudi v slovenščini*).
+
+![The cycling chapter with a route map, distance by month and climbing measured in Triglavs](docs/images/cycling.jpg)
+
+| | |
+|---|---|
+| ![Dashboard overview with hours per week and all sessions](docs/images/overview.jpg) | ![Map with every route of the year](docs/images/routes.jpg) |
+| ![Muscle map with hard sets per muscle](docs/images/muscles.jpg) | ![Sleep, HRV and resting heart rate over the year](docs/images/body.jpg) |
+| ![Running chapter with the fastest 1, 5 and 10 km](docs/images/running.jpg) | ![Replay of the year with map, totals and calendar](docs/images/replay.jpg) |
+| ![The tennis chapter in Slovenian](docs/images/slovenian.jpg) | |
+
+The pictures show the made-up sample year that comes with the app.
 
 ## 1. Start the app
 
@@ -59,11 +71,13 @@ After 31 December, choose the watch icon and **Sync now** once more to get the l
 | See an exact value | Point at any chart |
 | See one activity | Click it in a list or on the map |
 | Watch the year build up | The play icon |
+| Save the year as a short video | The play icon, then **Save as video**. Works in Chrome and Edge |
 | Save a card as a picture | The share icon, while in the story |
+| Switch between English and Slovenian | **SL** or **EN** in the bar at the bottom |
 | Read numbers instead of charts | The table icon |
 | Choose the highlight of your year | The picture icon, then type part of its name, or a title and date: `Island trip @ 2026-08-15` |
 
-Shared pictures hide the first and last 500 m of every route, so they don't show where you live.
+Shared pictures and videos hide the first and last 500 m of every route, so they don't show where you live.
 If a route passes your home halfway, that part is still visible, so look before you share.
 
 **Your own photos (optional):** the app paints its own landscapes. To see your pictures instead, put them in the
@@ -100,6 +114,7 @@ map backgrounds. OpenStreetMap can see which areas you look at, but not your rou
 - Tennis and gym count time, not distance.
 - If Garmin has nothing before a later date, the story starts there and says so.
 - A sport gets its own chapter from 5 sessions on.
+- Fastest times are the best stretch inside any run, as Garmin measured them. Pauses count.
 
 ---
 
@@ -115,6 +130,6 @@ Python (FastAPI, SQLite) in `backend`, React and TypeScript in `frontend`. All n
 ## Licence
 
 The code is under the [MIT licence](LICENSE): use it, change it and share it, as long as the licence text stays with it.
-The Geist fonts come with their own licence, in `frontend/public/licenses`. Map data is © OpenStreetMap contributors.
+The Geist fonts and Mediabunny, which makes the videos, come with their own licences, in `frontend/public/licenses`. Map data is © OpenStreetMap contributors.
 
 This is a personal project. It is not made or endorsed by Garmin.
