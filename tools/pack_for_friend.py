@@ -8,7 +8,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-INCLUDE = ["README.md", "READ ME FIRST.txt", "Start Garmin Wrapped.*", "start.py", "requirements.txt", ".env.example", ".gitignore", "backend/*.py", "frontend/dist/**/*",
+INCLUDE = ["README.md", "LICENSE", "READ ME FIRST.txt", "Start Garmin Wrapped.*", "start.py", "requirements.txt", ".env.example", ".gitignore", "backend/*.py", "frontend/dist/**/*",
            "frontend/src/*", "frontend/public/**/*", "frontend/index.html", "frontend/package.json", "frontend/package-lock.json",
            "frontend/tsconfig.json", "frontend/vite.config.ts", "tests/*.py", "pytest.ini", "tools/*.py", "tools/icon.ico"]
 

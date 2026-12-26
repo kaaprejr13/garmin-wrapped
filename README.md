@@ -111,3 +111,10 @@ Python (FastAPI, SQLite) in `backend`, React and TypeScript in `frontend`. All n
 - Tests: `.venv/Scripts/python -m pip install pytest httpx`, then `.venv/Scripts/python -m pytest` (macOS: `.venv/bin/python`)
 - Rebuild the pages after changing `frontend/src`: needs Node.js 22 or newer, then `npm install` and `npm run build` in `frontend`
 - `python tools/probe.py` reports what the Garmin API returns for the key in `.env`, without showing personal values
+
+## Licence
+
+The code is under the [MIT licence](LICENSE): use it, change it and share it, as long as the licence text stays with it.
+The Geist fonts come with their own licence, in `frontend/public/licenses`. Map data is © OpenStreetMap contributors.
+
+This is a personal project. It is not made or endorsed by Garmin.
